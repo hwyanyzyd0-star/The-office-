@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مكتب Al7wy 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{--bg:#0b1210;--p:#101915;--l:#1e2b25;--gold:#c9a227;--g:#0e9b52;--t:#ede9df}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--t);font-family:Cairo,sans-serif;display:flex;flex-direction:column;align-items:center;padding:10px;min-height:100vh}
+h1{font-size:1.05rem;color:var(--gold)}a{color:var(--g);font-size:.8rem;text-decoration:none}
+#bar{display:flex;gap:8px;align-items:center;font-size:.8rem;margin:6px 0}
+button{font-family:inherit;cursor:pointer;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:8px;padding:7px 11px;font-size:.8rem}
+#stage{width:100%;max-width:560px;aspect-ratio:1/1.1;border-radius:10px;overflow:hidden;border:2px solid var(--l);touch-action:none;position:relative}
+#stage canvas{display:block;width:100%;height:100%}#ld{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:.85rem;padding:20px}
+#dlg{width:100%;max-width:560px;background:var(--p);border:1px solid var(--gold);border-radius:12px;padding:12px;margin-top:8px}
+#dlg p{margin:6px 0 10px;font-size:.9rem}#db{display:flex;flex-wrap:wrap;gap:6px}
+#fr{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#fr input{flex:1;min-width:140px;background:#0b1210;color:var(--t);border:1px solid var(--l);border-radius:8px;padding:7px;font-family:inherit}
+#log{width:100%;max-width:560px;font-size:.78rem;color:#9fb0a8;margin-top:8px;min-height:60px}
+</style></head><body>
+<h1>🏢 مكتب Al7wy ثلاثي الأبعاد</h1><a href="index.html">← النسخة العادية</a>
+<div id="bar"><span id="ph"></span><button id="sw">تبديل الوقت</button></div>
+<div id="stage"><div id="ld">جاري تحميل المشهد ثلاثي الأبعاد…<br>لو طوّل، ارجع للنسخة العادية من الرابط فوق</div></div>
+<div id="dlg" hidden><b id="dn"></b> <small id="dr"></small><p id="dt"></p><div id="db"></div><div id="fr"><input id="ai" placeholder="اكتب له كلام..."><button id="snd">إرسال</button><button id="ann" hidden>📢 إعلان للفريق</button></div></div>
+<div id="log"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=i=>document.getElementById(i),rnd=a=>a[Math.floor(Math.random()*a.length)],V=THREE.Vector3,st=$('stage');
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;st.appendChild(ren.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#bfe3f5');scene.fog=new THREE.Fog('#bfe3f5',32,70);
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.set(0,14,14);
+const ctl=new OrbitControls(cam,ren.domElement);ctl.target.set(0,0,1.2);ctl.enablePan=false;ctl.minPolarAngle=.5;ctl.maxPolarAngle=1.25;ctl.minDistance=8;ctl.maxDistance=26;ctl.enableDamping=true;ctl.update();
+scene.add(new THREE.HemisphereLight('#ffffff','#8a97a8',1.1));
+const sun=new THREE.DirectionalLight('#fff1dc',1.7);sun.position.set(-8,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:45});sun.shadow.bias=-.0004;scene.add(sun);
+function resize(){const w=st.clientWidth,h=st.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.fov=cam.aspect<1?52:38;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+/* ---------- helpers ---------- */
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.65,metalness:.05},o));
+const mt=c=>typeof c==='string'?M(c):c;
+function put(geo,c,x,y,z,p,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mt(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;(p||scene).add(m);return m}
+const bx=(w,h,d,c,x,y,z,p)=>put(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+const cy=(rt,rb,h,c,x,y,z,p,s=20)=>put(new THREE.CylinderGeometry(rt,rb,h,s),c,x,y,z,p);
+const sp=(r,c,x,y,z,p,sx,sy,sz)=>put(new THREE.SphereGeometry(r,24,16),c,x,y,z,p,sx,sy,sz);
+const cap=(r,l,c,x,y,z,p)=>put(new THREE.CapsuleGeometry(r,l,6,16),c,x,y,z,p);
+function tex(c1,c2,rep,n=2){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=c1;x.fillRect(0,0,64,64);x.fillStyle=c2;const s=64/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if((i+j)%2)x.fillRect(i*s,j*s,s,s);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.colorSpace=THREE.SRGBColorSpace;return t}
+/* ---------- office ---------- */
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(14,14),M('#fff',{map:tex('#3a5a5e','#34535a',7)}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
+function room(x0,x1,z0,z1,map){const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),M('#fff',{map}));m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,.012,(z0+z1)/2);m.receiveShadow=true;scene.add(m)}
+room(-7,-1.5,-6,-2,tex('#9a6e45','#8c613c',5,4));room(1.5,7,-6,-2,tex('#e4dcc6','#cdc4ab',6,2));
+bx(14,3.4,.2,'#ece5d3',0,1.7,-6.1);bx(.2,3.4,14,'#e3dcc9',-7.1,1.7,0);bx(14,.25,.25,'#b7ae95',0,.12,-5.95);
+[-4.8,0,4.8].forEach(x=>{bx(2.4,1.5,.08,'#5b4a34',x,2,-5.98);bx(2.2,1.3,.05,new THREE.MeshBasicMaterial({color:'#9fd6f2'}),x,2,-5.93)});
+const sg=document.createElement('canvas');sg.width=256;sg.height=64;{const x=sg.getContext('2d');x.fillStyle='#0b6e4f';x.fillRect(0,0,256,64);x.strokeStyle='#c9a227';x.lineWidth=5;x.strokeRect(3,3,250,58);x.fillStyle='#f2d36b';x.font='bold 40px sans-serif';x.textAlign='center';x.fillText('AL7WY',128,46)}
+bx(2.4,.6,.06,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sg)}),0,3.05,-5.97);
+const glass=M('#9fd3e6',{transparent:true,opacity:.28,roughness:.1});
+[[-7,-4.2,-2],[-2.8,-1.5,-2],[1.5,3.3,-2],[4.7,7,-2]].forEach(([a,b,z])=>bx(b-a,2.2,.06,glass,(a+b)/2,1.1,z));
+bx(.06,2.2,4,glass,-1.5,1.1,-4);bx(.06,2.2,4,glass,1.5,1.1,-4);
+function plant(x,z,s=1){cy(.2*s,.15*s,.4*s,'#8a5a3a',x,.2*s,z);sp(.38*s,'#2f8f4e',x,.75*s,z);sp(.26*s,'#3faf62',x+.12*s,1.05*s,z)}
+plant(-1.9,-5.3);plant(6.7,-2.6);plant(-6.5,5.2,1.2);plant(6.5,6.3,1.2);
+// cafeteria
+bx(5,.95,.7,'#8b6b4a',4.5,.48,-5.6);bx(5,.06,.78,'#b08a5d',4.5,.97,-5.6);bx(.5,.6,.45,'#2b2b2b',6.2,1.28,-5.65);bx(.3,.06,.1,'#e85d3a',6.2,1.45,-5.4);
+bx(.8,1.9,.7,'#cfd8dc',6.6,.95,-3.4);cy(.75,.75,.06,'#6b4a2e',4.6,.78,-3.7,null,28);cy(.08,.08,.78,'#444',4.6,.39,-3.7);
+[[3.7,-3.7],[5.5,-3.7],[4.6,-2.9]].forEach(([x,z])=>{cy(.22,.22,.1,'#c0392b',x,.5,z);cy(.04,.04,.5,'#333',x,.25,z)});
+// lounge
+const rug=cy(3,3,.03,'#4a3d63',-1,.02,6.2,null,40);rug.scale.z=.55;
+bx(2.8,.5,.9,'#8a3b3b',-3.6,.3,7.2);bx(2.8,.55,.25,'#a34a4a',-3.6,.7,7.55);bx(.25,.5,.9,'#7a3232',-5.1,.45,7.2);bx(.25,.5,.9,'#7a3232',-2.1,.45,7.2);
+bx(2.2,1.25,.12,'#101114',3,1.2,5.2);const tvm=new THREE.MeshBasicMaterial({color:'#12385c'});bx(2,1.05,.05,tvm,3,1.2,5.27);bx(2.2,.5,.5,'#5a3d22',3,.25,5.1);
+/* ---------- desks ---------- */
+const scr=[];
+function desk(x,z,pc){
+ bx(2,.08,1,'#b98557',x,.78,z);bx(2,.04,1,'#c99a6b',x,.82,z);[[-.9,-.4],[.9,-.4],[-.9,.4],[.9,.4]].forEach(([a,b])=>bx(.08,.78,.08,'#6b4a2e',x+a,.39,z+b));
+ bx(.55,.03,.2,'#d7dbe0',x-.1,.85,z-.1);bx(.08,.025,.12,'#d7dbe0',x+.35,.85,z-.1);
+ const m=new THREE.MeshBasicMaterial({color:'#4fc3f7'});scr.push(m);
+ bx(.75,.45,.04,'#15181d',x+.45,1.2,z+.15);bx(.68,.38,.02,m,x+.45,1.2,z+.175);bx(.06,.2,.06,'#15181d',x+.45,.93,z+.15);
+ if(pc)bx(.3,.62,.5,'#23272e',x-.78,.31,z+.1);
+ const cz=z-1;cy(.3,.3,.06,'#3a3f4a',x,.46,cz);bx(.55,.6,.07,'#3a3f4a',x,.8,cz-.28);cy(.04,.04,.4,'#222',x,.22,cz);cy(.25,.25,.04,'#222',x,.03,cz);
+ return m}
+desk(-5.2,-3.6,1);const dA=desk(-4.5,2.4,1),dB=desk(0,2.4,1),dC=desk(4.5,2.4,1);
+const sevenP=bx(.34,.05,.18,'#2b2f55',3.95,.87,2.3);const sevenS=new THREE.MeshBasicMaterial({color:'#3a6a8a'});bx(.22,.02,.12,sevenS,3.95,.9,2.3);
+/* ---------- people ---------- */
+const chk=tex('#ffffff','#c0392b',5,8);
+function person(o){
+ const g=new THREE.Group(),skin=M(o.skin,{roughness:.55}),P={g};
+ const leg=s=>{const l=new THREE.Group();l.position.set(.1*s,.5,0);g.add(l);cy(.075,.065,.5,o.bottom,0,-.25,0,l,12);sp(.09,'#1c1c22',0,-.5,.03,l,1,.55,1.5);return l};
+ P.legL=leg(-1);P.legR=leg(1);
+ if(o.long)P.skirt=cy(.21,o.long,.95,o.skirt,0,.475,0,g,24);
+ cap(.2,.28,o.top,0,.84,0,g);
+ const arm=s=>{const a=new THREE.Group();a.position.set(.27*s,1.02,0);g.add(a);cy(.065,.06,.42,o.top,0,-.2,0,a,12);sp(.065,skin,0,-.44,0,a);return a};
+ P.armL=arm(-1);P.armR=arm(1);
+ sp(.25,skin,0,1.33,0,g);[-1,1].forEach(s=>sp(.032,'#14141a',.09*s,1.33,.225,g));sp(.03,'#9b3b3b',0,1.22,.235,g,1.8,.45,.5);
+ const open=(r,y,gap,mat)=>put(new THREE.SphereGeometry(r,28,18,Math.PI/2+gap/2,Math.PI*2-gap),mat,0,y,0,g);
+ if(o.hat==='hair'){put(new THREE.SphereGeometry(.27,24,14,0,Math.PI*2,0,1.5),o.hc,0,1.38,-.02,g);for(let i=0;i<6;i++){const a=i/6*6.28;sp(.1,o.hc,Math.cos(a)*.17,1.58,Math.sin(a)*.17-.03,g)}
+  [-1,1].forEach(s=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.065,.01,8,16),M('#111'));t.position.set(.09*s,1.34,.24);g.add(t)})}
+ if(o.hat==='hijab'){const hm=M(o.hc,{side:THREE.DoubleSide,roughness:.9});open(.29,1.33,1.5,hm);sp(.3,hm,0,1.03,-.02,g,1.15,.6,.95)}
+ if(o.hat==='ghutra'){const hm=M('#fff',{map:chk,side:THREE.DoubleSide,roughness:.9});open(.29,1.37,1.9,hm);bx(.62,.5,.3,hm,0,1.05,-.15,g);const t=new THREE.Mesh(new THREE.TorusGeometry(.24,.025,8,28),M('#111'));t.rotation.x=Math.PI/2;t.position.set(0,1.53,0);g.add(t)}
+ scene.add(g);return P}
+const L={
+'ليلى':{news:['راجعت جدول الفريق وكل شي ماشي تمام','المشروع صار فيه نظام أكواد سرية وجوائز'],idea:['اقتراحي: يوم راحة للفريق لما نخلص كل ميزة','نسوي لوحة شكر لما ينجز أحد شي'],need:['نحتاج نباتات أكثر بالمكاتب، تفرق بالمزاج','نبي زاوية قراءة صغيرة للفريق'],chat:['تعبانة بس القهوة تدبّر','لازم نتابع الكل بكرة']},
+'سعد':{news:['شغال على تحسين المشغل وتنظيف الكود','القوائم السرية صارت تقبل إضافة أغاني'],idea:['نضيف زر نسخ رابط جنب كل أغنية','نسوي وضع تجريبي للأكواد'],need:['كرسي أريح، ظهري يعورني','شاحن زيادة للمكتب'],chat:['ما صدقت وصل الفراغ','بس نخلص هالتعديل ونرتاح']},
+'نورة':{news:['جهزت ألوان جديدة للمشغل','أصمم أيقونة للموقع بالأخضر والذهبي'],idea:['ثيم صحراوي دافئ للمشغل','حركات أنعم للأزرار'],need:['شاشة أكبر للتصميم','لوحات تزيّن الحيط'],chat:['الألوان أخذت وقتي اليوم','أبي عصير بارد!']},
+'فهد':{news:['فحصت الموقع على الجوال ولقيت ملاحظات','الكونامي كود لازم يتجرب أكثر'],idea:['نختبر كل ميزة قبل الرفع','نكتب قائمة اختبار ثابتة'],need:['ماكينة قهوة ثانية بالمكتب!','وقت أكثر للعب بالـ7sP 😄'],chat:['لقيت خطأ صغير وصلحته','الـ7sP حقي بطاريته ممتازة']}};
+const mk=(n,r,x,z,p,o)=>{const e=Object.assign({n,r,seat:new V(x,0,z-1),mode:'sit',after:'sit',path:[],a:Math.random()*9,wait:0,delay:0,bub:null,busy:false,p:person(p)},o);e.pos=e.seat.clone();e.p.g.userData.emp=e;e.p.g.position.copy(e.pos);return e};
+const E=[
+mk('ليلى','مديرة الموارد البشرية',-5.2,-3.6,{skin:'#e0ac86',top:'#c04b6a',bottom:'#2a2a38',hat:'hijab',hc:'#5b3a6b',long:.34,skirt:'#1c1c24'}),
+mk('سعد','مطوّر الواجهات',-4.5,2.4,{skin:'#c68b5f',top:'#2f7dd1',bottom:'#3a4150',hat:'hair',hc:'#2a1d14'}),
+mk('نورة','مصممة',0,2.4,{skin:'#e0ac86',top:'#e0a030',bottom:'#2a2a38',hat:'hijab',hc:'#1f6f5c',long:.34,skirt:'#1c1c24'}),
+mk('فهد','مراجع الأخطاء',4.5,2.4,{skin:'#b97a50',top:'#f2efe6',bottom:'#f2efe6',hat:'ghutra',long:.27,skirt:'#f2efe6'},{portable:1})];
+const bsp={};function bubble(s){if(bsp[s])return bsp[s];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='44px sans-serif';x.textAlign='center';x.fillText(s,32,48);return bsp[s]=new THREE.CanvasTexture(c)}
+E.forEach(e=>{e.sp=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));e.sp.scale.set(.7,.7,1);e.sp.visible=false;e.sp.renderOrder=9;scene.add(e.sp)});
+/* ---------- routing & behavior ---------- */
+const up=p=>p.z<-1.4?[[p.x<0?-3.5:4,p.z],[p.x<0?-3.5:4,-.2]]:p.z>3.6?[[-2.25,p.z],[-2.25,-.2]]:p.z>.6?[[p.x,-.2]]:[];
+const route=(a,c)=>[...up(a),...up(c).reverse(),[c.x,c.z]].map(q=>new V(q[0],0,q[1]));
+const SPOTS=[[2.8,-4.8],[6.3,-4.3],[5.8,-2.8],[-1.5,5.6],[1.5,6.4],[4.5,6.6],[-2.25,-.2],[2.25,-.2]];
+let ph='work',pt=0;const DUR={work:45,break:35};
+function setPhase(p){ph=p;pt=0;E.forEach(e=>{e.delay=Math.random()*3;if(p==='work'){e.after='sit';e.path=route(e.pos,e.seat)}else{const s=rnd(SPOTS);e.after='idle';e.path=route(e.pos,{x:s[0],z:s[1]})}})}
+function nextSpot(e){if(e.portable&&e.mode!=='play'&&Math.random()<.35){e.after='play';e.path=route(e.pos,e.seat);return}const s=rnd(SPOTS);e.after='idle';e.path=route(e.pos,{x:s[0],z:s[1]})}
+function say(e,m,txt){e.bub={s:m,t:3};if(m==='💬'||m==='🎮'){const l=$('log'),line=txt||(e.mode==='play'?'🎮 يلعب بالـ7sP':rnd(L[e.n].chat));l.innerHTML=`<div>${e.n}: ${line.replace(/</g,'&lt;')}</div>`+l.innerHTML.split('</div>').slice(0,3).join('</div>')+(l.innerHTML?'</div>':'')}}
+function arrive(e){if(e.after==='sit'){e.mode='sit'}else if(e.after==='play'){e.mode='play';e.wait=5+Math.random()*4;say(e,'🎮')}else{e.mode='idle';e.wait=2+Math.random()*4;if(Math.random()<.6)say(e,e.pos.z<-1.5&&e.pos.x>0?'☕':'💬')}}
+function update(dt,t){
+ pt+=dt;if(pt>DUR[ph])setPhase(ph==='work'?'break':'work');
+ E.forEach(e=>{
+  if(e.bub){e.bub.t-=dt;if(e.bub.t<=0)e.bub=null}
+  const p=e.p,g=p.g;let ty=null;
+  if(!e.busy){e.a+=dt;
+   if(e.delay>0)e.delay-=dt;
+   else if(e.path.length){const q=e.path[0],dx=q.x-e.pos.x,dz=q.z-e.pos.z,d=Math.hypot(dx,dz),s=1.5*dt;e.mode='walk';ty=Math.atan2(dx,dz);
+    if(d<=s){e.pos.x=q.x;e.pos.z=q.z;e.path.shift();if(!e.path.length)arrive(e)}else{e.pos.x+=dx/d*s;e.pos.z+=dz/d*s}}
+   else if(e.mode==='idle'||e.mode==='play'){e.wait-=dt;if(e.wait<=0)nextSpot(e)}
+  }else ty=Math.atan2(cam.position.x-e.pos.x,cam.position.z-e.pos.z);
+  const sit=e.mode==='sit'||e.mode==='play',walk=e.mode==='walk'&&!e.busy;
+  if(sit&&!e.busy)ty=0;
+  if(ty!==null){let df=ty-g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));g.rotation.y+=df*Math.min(1,dt*10)}
+  g.position.set(e.pos.x,walk?Math.abs(Math.sin(t*9))*.05:0,e.pos.z);
+  const w=Math.sin(t*9);
+  p.legL.rotation.x=sit?-1.57:walk?w*.6:0;p.legR.rotation.x=sit?-1.57:walk?-w*.6:0;
+  const typing=sit&&ph==='work'?Math.sin(t*14+e.a)*.07:0;
+  p.armL.rotation.x=sit?-1.1+typing:walk?-w*.5:Math.sin(t*1.5)*.05;p.armR.rotation.x=sit?-1.1-typing:walk?w*.5:-Math.sin(t*1.5)*.05;
+  if(p.skirt){p.skirt.scale.y=sit?.5:1;p.skirt.position.y=sit?.71:.475}
+  e.sp.visible=!!e.bub;if(e.bub){e.sp.material.map=bubble(e.bub.s);e.sp.material.needsUpdate=true;e.sp.position.set(e.pos.x,2.1,e.pos.z)}
+ });
+ const fk=Math.floor(t*3)%2;
+ [[dA,0],[dB,2],[dC,3]].forEach(([m,i])=>{const e=E[i];m.color.set(ph==='work'&&e.mode==='sit'?(fk?'#4fc3f7':'#81d4fa'):'#24414f')});
+ sevenS.color.set(E[3].mode==='play'?(fk?'#7cf0ff':'#ffd36b'):'#3a6a8a');
+ scr[0].color.set(ph==='work'?(fk?'#4fc3f7':'#81d4fa'):'#24414f');
+ tvm.color.setHSL((t*.08)%1,.55,.4);
+}
+/* ---------- menu + AI ---------- */
+let cur=null;const AI_URL='https://al7wy-office-ai.hwyanyzyd0.workers.dev/';
+const CTX='معلومة: شركة Al7wy مشروعها موقع بلايليست يوتيوب فيه أكواد سرية وجوائز، ولعبة المكتب هذي. ';
+const Q={news:'أعطني آخر أخبار شغلك بجملتين.',idea:'اقترح علي فكرة وحدة تخص شغلك.',mood:'كيف حالك وحال الفريق؟',need:'وش تحتاج أنت أو الفريق بالمكتب؟'};
+const TOP=[['أخبار العمل','news'],['أفكار','idea'],['كيف حالك وحال الموظفين','mood'],['احتياجات','need'],['خروج','x']];
+async function ask(e,msg){const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);
+ try{const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({employee:e.n,message:CTX+'الوقت الحالي: '+(ph==='work'?'دوام':'فراغ')+'. '+msg}),signal:c.signal});const j=await r.json();return (j.reply||'').trim()}catch(x){return ''}finally{clearTimeout(to)}}
+function openMenu(e){cur=e;e.busy=true;$('dn').textContent=e.n;$('dr').textContent='— '+e.r;$('dt').textContent='هلا فيك يا رئيس 👋 وش تحب؟';$('db').innerHTML='';
+ TOP.forEach(([n,k])=>{const x=document.createElement('button');x.textContent=n;x.onclick=()=>choose(k);$('db').appendChild(x)});$('ann').hidden=e.n!=='ليلى';$('dlg').hidden=false}
+async function choose(k){
+ if(k==='x'){cur.busy=false;cur=null;$('dlg').hidden=true;return}
+ const e=cur;$('dt').textContent='...يفكر';
+ const m=ph==='work'?['شغل وتركيز، الحمدلله والفريق كله تمام','مشغول شوي بس مرتاح، والفريق بخير']:['مرتاح بالفراغ ☕ والفريق يسولف','أسولف مع الشباب وأرتاح، الكل تمام'];
+ let t=await ask(e,Q[k]);if(!t)t=rnd(k==='mood'?m:L[e.n][k]);if(cur===e)$('dt').textContent=t}
+async function sendFree(){const v=$('ai').value.trim();if(!v||!cur)return;const e=cur;$('ai').value='';$('dt').textContent='...يفكر';
+ const t=await ask(e,'الرئيس زيد يقول لك: '+v);if(cur===e)$('dt').textContent=t||'ما وصلني الرد، جرّب مرة ثانية 🙂'}
+async function announce(){const v=$('ai').value.trim();if(!v||!cur)return;const e=cur;$('ai').value='';$('dt').textContent='...يفكر';
+ const t=await ask(e,'الرئيس زيد طلب منك تبلّغين الفريق بهالخبر: '+v+'. ردّي عليه وأخبريه إنك بلّغتهم.');if(cur===e)$('dt').textContent=t||'تمام، بأبلّغهم 👍';
+ E.filter(x=>x!==e).forEach(async(x,i)=>{await new Promise(r=>setTimeout(r,1500*(i+1)));const a=await ask(x,'ليلى نقلت لك خبر من الرئيس زيد: '+v+'. علّق عليه بجملة وحدة.');say(x,'💬',a||rnd(L[x.n].chat))})}
+$('snd').onclick=sendFree;$('ann').onclick=announce;$('sw').onclick=()=>setPhase(ph==='work'?'break':'work');
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let dn=null;const dom=ren.domElement;
+dom.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]});
+dom.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;const r=dom.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mp,cam);
+ if(cur){cur.busy=false;$('dlg').hidden=true;cur=null}
+ const h=ray.intersectObjects(E.map(x=>x.p.g),true)[0];if(h){let o=h.object;while(o&&!(o.userData&&o.userData.emp))o=o.parent;if(o)openMenu(o.userData.emp)}});
+setInterval(()=>{$('ph').textContent=(ph==='work'?'🕘 وقت العمل':'☕ وقت الفراغ')+' · '+Math.max(0,Math.ceil(DUR[ph]-pt))+'ث'},500);
+$('ld').remove();let last=0;(function loop(ts){const dt=Math.min(.1,(ts-last)/1000||0);last=ts;update(dt,ts/1000);ctl.update();ren.render(scene,cam);requestAnimationFrame(loop)})(0);
+</script></body></html>
